@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: lee el rol desde el custom claim del JWT
+    function userRole() {
+      return request.auth.token.role;
+    }
+
+    // crm_ventas: accesible por los tres roles
+    match /crm_ventas/{doc} {
+      allow read: if request.auth != null
+        && userRole() in ['ejecutivo_ventas', 'gestor_cobranza', 'director_finanzas'];
+      allow write: if false;
+    }
+
+    // crm_cobranza: solo cobranza y dirección financiera
+    match /crm_cobranza/{doc} {
+      allow read: if request.auth != null
+        && userRole() in ['gestor_cobranza', 'director_finanzas'];
+      allow write: if false;
+    }
+
+    // finanzas_internas: exclusivo de dirección financiera
+    match /finanzas_internas/{doc} {
+      allow read: if request.auth != null
+        && userRole() == 'director_finanzas';
+      allow write: if false;
+    }
+  }
+}
